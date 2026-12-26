@@ -635,6 +635,32 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
 :root[data-theme="light"] .env-seal{background:radial-gradient(circle at 34% 28%,#fff,#a9c6ae 55%,#55806a);color:#1f3629}
 :root[data-theme="light"] .submit-btn,:root[data-theme="light"] .btn:hover,:root[data-theme="light"] .gift-copy:hover,:root[data-theme="light"] .gift-copy.done{background:linear-gradient(135deg,#618d76,#4b735f);color:#fff;border-color:transparent}
 :root[data-theme="light"] .tap-hint{color:var(--gold-light)}
+.fly{position:fixed;left:-50px;width:26px;z-index:61;pointer-events:none;color:#8fb8d4;opacity:.8;animation:cross 20s linear infinite both}
+.fly svg{display:block;width:100%;fill:currentColor;animation:flap .45s ease-in-out infinite alternate}
+.fly:nth-of-type(even){color:#8fb19a}
+@keyframes cross{0%{transform:translate(0,0)}25%{transform:translate(30vw,-50px)}50%{transform:translate(55vw,30px)}75%{transform:translate(82vw,-40px)}100%{transform:translate(calc(100vw + 90px),10px)}}
+@keyframes flap{to{transform:scaleX(.35)}}
+.leafbit{position:fixed;width:9px;height:6px;border-radius:9px 0;z-index:600;pointer-events:none}
+.cover-script,.closing-script{background:linear-gradient(100deg,var(--gold-light) 35%,var(--gold) 45%,#b9d3c3 50%,var(--gold) 55%,var(--gold-light) 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;padding:0 .12em;animation:shine 6s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-60% 0}}
+.sprig{animation:sway 6s ease-in-out infinite alternate}
+@keyframes sway{from{rotate:-3deg}to{rotate:4deg}}
+.hero-bg{animation:kb 18s ease-in-out infinite alternate}
+@keyframes kb{to{scale:1.14}}
+.cd-box{animation:lift 4s ease-in-out infinite}
+.cd-box:nth-child(even){animation-delay:-2s}
+@keyframes lift{50%{translate:0 -6px}}
+@media(prefers-reduced-motion:reduce){.fly{display:none}}
+#cover::after{content:'';position:absolute;inset:0;background:var(--foto,none) center/cover;opacity:.2;pointer-events:none;-webkit-mask:linear-gradient(#000,transparent 75%);mask:linear-gradient(#000,transparent 75%)}
+.open-btn{margin-top:26px;padding:13px 34px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold-deep));color:#fff;font:600 14px var(--sans);cursor:pointer;box-shadow:0 10px 26px -8px var(--gold);animation:pulse 2.4s ease-in-out infinite}
+.envelope.foto + .open-btn{margin-top:40px}
+@keyframes pulse{50%{scale:1.05}}
+.guest-qty{font-size:12px;color:var(--muted);margin-top:2px}
+.hero-bg{transition:opacity .9s}
+.gift-card[hidden]{display:none}
+.gal-grid .gal-item{transform:perspective(800px) rotateY(22deg) scale(.9)}
+.gal-grid.in .gal-item{transform:none}
+@media(max-height:820px) and (max-width:719px){.open-btn{margin-top:14px;padding:11px 28px}.envelope.foto + .open-btn{margin-top:34px}}
 </style>
 </head>
 <body class="locked">
@@ -867,6 +893,12 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
       <div class="gift-no" data-f="bankAccount">1234 5678 90</div>
       <div class="gift-owner">a.n. <span data-f="bankOwner">Tiyo Wahyudi</span></div>
       <button class="gift-copy" data-copy-key="bankCopy">Salin Nomor Rekening</button>
+    </div>
+    <div class="gift-card reveal" id="bank2" style="--d:.32s" hidden>
+      <div class="gift-bank" data-f="bankName2"></div>
+      <div class="gift-no" data-f="bankAccount2"></div>
+      <div class="gift-owner">a.n. <span data-f="bankOwner2"></span></div>
+      <button class="gift-copy" data-copy-key="bankAccount2">Salin Nomor Rekening</button>
     </div>
     <div class="gift-card reveal" style="--d:.36s">
       <div class="gift-bank">Kirim Hadiah</div>
@@ -1164,6 +1196,9 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
         <div class="admin-field"><label>Nomor Rekening (tampilan)</label><input type="text" data-bind="bankAccount"></div>
         <div class="admin-field"><label>Nomor Rekening (untuk disalin)</label><input type="text" data-bind="bankCopy"></div>
         <div class="admin-field"><label>Atas Nama</label><input type="text" data-bind="bankOwner"></div>
+        <div class="admin-field"><label>Bank kedua</label><input type="text" data-bind="bankName2"></div>
+        <div class="admin-field"><label>No. rekening kedua (kosong = disembunyikan)</label><input type="text" data-bind="bankAccount2"></div>
+        <div class="admin-field"><label>Atas nama rekening kedua</label><input type="text" data-bind="bankOwner2"></div>
         <div class="admin-field"><label>Alamat Kirim Kado</label><textarea data-bind="giftAddress" rows="2"></textarea></div>
       </div>
     </details>
@@ -1226,19 +1261,22 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxY2gMMwxJy_MHAM5xcIyg1
 /* ============================================================
    1. DATA DEFAULT — (Bagian ini yang akan diupdate oleh tombol Sync)
    ============================================================ */
+const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#dfeade"/><circle cx="200" cy="200" r="92" fill="none" stroke="#55806a" stroke-width="2"/><path d="M200 245C150 212 142 170 172 160c15-5 25 5 28 14 3-9 13-19 28-14 30 10 22 52-28 85z" fill="#8fb19a"/></svg>');
+
 const DEFAULT_DATA = {
+  bankName2: '', bankAccount2: '', bankOwner2: '',
   envPhoto: '',
   theme: 'light',
 
   groomShort: 'Tiyo',
   groomName: 'Tiyo Wahyudi',
   groomParents: 'Putra dari Bapak H. Sutrisno & Ibu Hj. Sri Wahyuni',
-  groomPhoto: 'https://picsum.photos/seed/groomportrait/400/400',
+  groomPhoto: PH,
 
   brideShort: 'Miftahul',
   brideName: 'Miftahul Jannah',
   brideParents: 'Putri dari Bapak H. Abdul Karim & Ibu Hj. Nur Aisyah',
-  bridePhoto: 'https://picsum.photos/seed/brideportrait/400/400',
+  bridePhoto: PH,
 
   weddingDateISO: '2026-12-20T08:00',
   weddingDateText: 'Sabtu, 20 Desember 2026',
@@ -1258,11 +1296,11 @@ const DEFAULT_DATA = {
   mapsUrl: 'https://maps.google.com/?q=The+Hermitage+Jakarta',
 
   gallery: [
-    'https://picsum.photos/seed/wedding1/800/560',
-    'https://picsum.photos/seed/wedding2/500/500',
-    'https://picsum.photos/seed/wedding3/500/500',
-    'https://picsum.photos/seed/wedding4/500/500',
-    'https://picsum.photos/seed/wedding5/500/500'
+    PH,
+    PH,
+    PH,
+    PH,
+    PH
   ],
 
   musicType: 'default',
@@ -1362,6 +1400,11 @@ function saveData(){
    4. APPLY DATA
    ============================================================ */
 function applyData(){
+  if (Array.isArray(DATA.gallery)) while (DATA.gallery.length < 8) DATA.gallery.push('');
+  document.getElementById('bank2').hidden = !DATA.bankAccount2;
+  const noStock = v => (typeof v === 'string' && v.includes('picsum.photos')) ? PH : v;
+  DATA.groomPhoto = noStock(DATA.groomPhoto); DATA.bridePhoto = noStock(DATA.bridePhoto);
+  if (Array.isArray(DATA.gallery)) DATA.gallery = DATA.gallery.map(noStock);
   // Apply theme
   document.documentElement.setAttribute('data-theme', DATA.theme || 'dark');
   // Update meta theme-color (status bar HP)
@@ -2030,7 +2073,7 @@ function syncAdminForm(){
   if (container){
     if (!container.dataset.built){
       container.dataset.built = '1';
-      for (let i = 0; i < 5; i++){
+      for (let i = 0; i < 8; i++){
         const slot = document.createElement('div');
         slot.className = 'admin-field gal-slot';
         slot.innerHTML = '<label>Foto ' + (i + 1) + (i === 0 ? ' (besar)' : '') + '</label><div class="photo-row"><img class="photo-preview" alt=""><div class="photo-actions"><input type="text" placeholder="URL foto..."><label class="mini-btn gold" style="text-align:center;display:block;"><svg class="ic"><use href="#i-camera"/></svg> Upload Foto<input type="file" accept="image/*" style="display:none;"></label></div></div>';
@@ -2055,7 +2098,7 @@ function syncAdminForm(){
 
 function setGal(i, v){
   if (!Array.isArray(DATA.gallery)) DATA.gallery = [...DEFAULT_DATA.gallery];
-  DATA.gallery[i] = v || DEFAULT_DATA.gallery[i];
+  DATA.gallery[i] = v || DEFAULT_DATA.gallery[i] || '';
   saveData(); applyData();
 }
 function updateMusicFieldVisibility(){
@@ -2172,10 +2215,11 @@ function enhance(){
     [...t].forEach((c, i) => { const x = document.createElement('span'); x.className = 'ch'; x.setAttribute('aria-hidden', 'true'); x.style.setProperty('--ci', i); x.textContent = c; sp.appendChild(x); });
   });
   const g0 = (DATA.gallery || [])[0];
-  const envEl = document.getElementById('envelope'), ep = DATA.envPhoto || g0;
+  const envEl = document.getElementById('envelope'), ep = DATA.envPhoto || (g0 !== PH ? g0 : '');
   envEl.classList.toggle('foto', !!ep);
+  document.getElementById('cover').style.setProperty('--foto', ep ? 'url("' + ep.replace(/"/g, '%22') + '")' : 'none');
   envEl.style.setProperty('--foto', ep ? 'url("' + ep.replace(/"/g, '%22') + '")' : 'none');
-  document.getElementById('heroBg').style.backgroundImage = g0 ? 'url("' + g0.replace(/"/g, '%22') + '")' : 'none';
+  document.getElementById('heroBg').style.backgroundImage = g0 && g0 !== PH ? 'url("' + g0.replace(/"/g, '%22') + '")' : 'none';
 }
 function dust(cv, n){
   if (!cv || calm) return;
@@ -2321,7 +2365,55 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
   document.querySelectorAll('.person').forEach(function(p){
     for (var i = 0; i < 2; i++) p.insertAdjacentHTML('beforeend','<svg class="fl" aria-hidden="true"><use href="#sprig"/></svg>');
   });
+  /* tombol buka + jumlah tamu dari tautan (?guest=2) */
+  var envBtn = document.getElementById('envelope'), hint = document.querySelector('.tap-hint');
+  var go = document.createElement('button'); go.type = 'button'; go.className = 'open-btn'; go.textContent = 'Buka Undangan';
+  go.addEventListener('click', function(){ envBtn.click(); });
+  hint.replaceWith(go);
+  var qty = Math.min(10, parseInt(new URLSearchParams(location.search).get('guest'), 10) || 0);
+  if (qty > 0){
+    document.getElementById('guestName').insertAdjacentHTML('afterend', '<div class="guest-qty">Undangan untuk ' + qty + ' orang</div>');
+    document.getElementById('rGuests').value = qty;
+  }
+
   if (still) return;
+
+  /* foto latar halaman utama berganti pelan */
+  var bg = document.getElementById('heroBg'), turn = 0;
+  setInterval(function(){
+    var pics = Array.from(document.querySelectorAll('#galGrid img')).map(function(m){ return m.src; }).filter(function(u){ return u.indexOf('data:image/svg') !== 0; });
+    if (pics.length < 2 || document.hidden) return;
+    bg.style.opacity = 0;
+    setTimeout(function(){ bg.style.backgroundImage = 'url("' + pics[++turn % pics.length].replace(/"/g,'%22') + '")'; bg.style.opacity = ''; }, 900);
+  }, 5500);
+
+  /* kupu-kupu melayang, muncul setelah undangan dibuka */
+  function butterflies(){
+    for (var i = 0; i < 3; i++){
+      var b = document.createElement('div'); b.className = 'fly'; b.setAttribute('aria-hidden','true');
+      b.style.cssText = 'top:' + (18 + i*27) + '%;animation-duration:' + (19 + i*6) + 's;animation-delay:' + (i*4) + 's';
+      b.innerHTML = '<svg viewBox="0 0 40 32"><path d="M20 16C14 2 2 1 3 10s9 9 17 6C11 19 7 30 14 29s6-9 6-13z"/><path d="M20 16C26 2 38 1 37 10s-9 9-17 6c9 3 13 14 6 13s-6-9-6-13z"/></svg>';
+      document.body.appendChild(b);
+    }
+  }
+  /* percikan daun & confetti */
+  function burstAt(px, py, n, spread){
+    var colors = ['#8fb19a','#a9c9e0','#d8c48a','#55806a'];
+    for (var i = 0; i < n; i++){
+      var el = document.createElement('i'); el.className = 'leafbit';
+      el.style.cssText = 'left:' + px + 'px;top:' + py + 'px;background:' + colors[i%4];
+      document.body.appendChild(el);
+      var a = Math.random()*6.283, d = spread*(.3 + Math.random()*.7);
+      el.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate(' + Math.cos(a)*d + 'px,' + (Math.sin(a)*d + spread*.6) + 'px) rotate(' + (Math.random()*540) + 'deg)',opacity:0}],{duration:900 + Math.random()*900,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish = el.remove.bind(el);
+    }
+  }
+  document.getElementById('main').addEventListener('click', function(e){
+    if (!e.target.closest('a,button,input,textarea,select,label,.gal-item')) burstAt(e.clientX, e.clientY, 8, 55);
+  });
+  var st = document.getElementById('rStatus');
+  new MutationObserver(function(){
+    if (st.textContent.indexOf('Terima kasih') === 0) burstAt(innerWidth/2, innerHeight*.45, 70, Math.min(innerWidth*.6, 320));
+  }).observe(st, {childList:true, characterData:true, subtree:true});
 
   /* kelopak & debu emas */
   function petals(){
@@ -2354,7 +2446,7 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
     done = true;
     var parts = ['l','r'].map(function(s){ var d = document.createElement('div'); d.className = 'curtain ' + s; document.body.appendChild(d); return d; });
     setTimeout(function(){ parts.forEach(function(d){ d.classList.add('on'); }); }, 650);
-    setTimeout(function(){ parts.forEach(function(d){ d.classList.add('go'); }); petals(); }, 1750);
+    setTimeout(function(){ parts.forEach(function(d){ d.classList.add('go'); }); petals(); butterflies(); }, 1750);
     setTimeout(function(){ parts.forEach(function(d){ d.remove(); }); }, 3400);
   }
   env.addEventListener('click', open); env.addEventListener('keydown', open);
