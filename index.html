@@ -2437,46 +2437,71 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
     var wall = document.createElement('div'); wall.className = 'wishes';
     wall.innerHTML = '<h3>Ucapan &amp; Doa</h3><div class="tally"></div><div class="wish-list" aria-live="polite">Memuat ucapan...</div>';
     document.getElementById('rsvp').appendChild(wall);
-    var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), data = [], draft = null;
-    var el = function(tag, cls, text){ var n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
-    var shown = '';
+    var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), data = [];
+    var el = function(tag, cls, text){ var n = document.createElement(tag); n.className = cls; n.textContent = text == null ? '' : String(text); return n; };
+    var shown = '', loading = false, requestNo = 0;
     var draw = function(){
       var now = JSON.stringify(data); if (now === shown) return; shown = now;
       box.textContent = data.length ? '' : 'Belum ada ucapan. Jadilah yang pertama.';
       tally.textContent = '';
       ['Hadir','Tidak Hadir','Masih Ragu'].forEach(function(label){
-        var n = data.filter(function(w){ return String(w.attend).toLowerCase() === label.toLowerCase(); }).length;
+        var n = data.filter(function(w){ return String(w.attend || '').toLowerCase() === label.toLowerCase(); }).length;
         var c = el('div', 'count', label); c.insertBefore(el('b', '', n), c.firstChild); tally.appendChild(c);
       });
       data.forEach(function(w, i){
         var card = el('div', 'wish', ''); card.style.animationDelay = Math.min(i, 8) * .12 + 's';
         card.appendChild(el('i', 'face', String(w.name || '?').trim().charAt(0).toUpperCase()));
-        card.appendChild(el('b', '', w.name));
-        card.appendChild(el('span', 'tag', (/^hadir$/i.test(w.attend) ? '🥳 ' : /tidak/i.test(w.attend) ? '🥺 ' : '🤔 ') + w.attend));
+        card.appendChild(el('b', '', w.name || 'Tamu'));
+        card.appendChild(el('span', 'tag', (/^hadir$/i.test(w.attend || '') ? '🥳 ' : /tidak/i.test(w.attend || '') ? '🥺 ' : '🤔 ') + (w.attend || 'Belum memilih')));
         if (w.message) card.appendChild(el('p', '', w.message));
         var t = new Date(w.time);
-        if (w.time) card.appendChild(el('small', '', /^\d{4}-/.test(w.time) && !isNaN(t) ? t.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : w.time));
+        if (w.time) card.appendChild(el('small', '', /^\d{4}-/.test(String(w.time)) && !isNaN(t) ? t.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : w.time));
         box.appendChild(card);
       });
     };
-    var offline = function(){ if (!data.length) box.textContent = 'Daftar ucapan belum tersambung. Ucapan yang Anda kirim tetap tersimpan.'; };
-    var load = function(){
-      fetch(WISH_URL).then(function(r){ return r.json(); }).then(function(list){ if (!Array.isArray(list)) return offline(); data = list; draw(); })
-        .catch(offline);
-    };
-    load(); setInterval(function(){ if (!document.hidden) load(); }, 15000);
+    var offline = function(){ if (!data.length) box.textContent = 'Daftar ucapan belum tersambung. Silakan muat ulang beberapa saat lagi.'; };
 
-    document.getElementById('rsvpForm').addEventListener('submit', function(){
-      var sel = document.getElementById('rAttend');
-      draft = { name: document.getElementById('rName').value.trim(), attend: sel.selectedIndex > -1 && sel.value ? sel.options[sel.selectedIndex].text.trim() : '', message: document.getElementById('rMsg').value.trim() };
-    }, true);
+    /*
+       Gunakan JSONP untuk membaca Google Apps Script.
+       Ini menghindari masalah CORS pada fetch GET lintas-domain,
+       sementara pengiriman RSVP (POST no-cors) tetap seperti sebelumnya.
+    */
+    var load = function(){
+      if (loading) return;
+      loading = true;
+      var callbackName = '__undanganWishes_' + Date.now() + '_' + (++requestNo);
+      var script = document.createElement('script');
+      var finished = false;
+      var timer;
+      var cleanup = function(){
+        if (finished) return;
+        finished = true;
+        loading = false;
+        clearTimeout(timer);
+        try { delete window[callbackName]; } catch(e) { window[callbackName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      window[callbackName] = function(list){
+        cleanup();
+        if (!Array.isArray(list)) { offline(); return; }
+        data = list;
+        draw();
+      };
+      script.onerror = function(){ cleanup(); offline(); };
+      timer = setTimeout(function(){ cleanup(); offline(); }, 15000);
+      script.async = true;
+      script.src = WISH_URL + '&callback=' + encodeURIComponent(callbackName) + '&t=' + Date.now();
+      document.head.appendChild(script);
+    };
+
+    load();
+    setInterval(function(){ if (!document.hidden) load(); }, 15000);
+
+    /* Setelah server menyatakan RSVP terkirim, ambil ulang data resmi dari Sheet.
+       Tidak menambahkan data sementara di HP agar daftar tidak menampilkan RSVP palsu. */
     var status = document.getElementById('rStatus');
     new MutationObserver(function(){
-      if (!draft || status.textContent.indexOf('Terima kasih') !== 0) return;
-      var mine = draft; draft = null; mine.time = new Date().toISOString();
-      data.unshift(mine); draw();
-      /* penyimpanan ke Sheet sudah dilakukan formulir RSVP; di sini hanya muat ulang */
-      setTimeout(load, 5000);
+      if (status.textContent.indexOf('Terima kasih') === 0) setTimeout(load, 1500);
     }).observe(status, {childList:true, characterData:true, subtree:true});
   }
   var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
