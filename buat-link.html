@@ -21,15 +21,17 @@ input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);borde
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 button,.btn{flex:1 1 auto;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);font:600 13.5px system-ui;text-align:center;text-decoration:none;cursor:pointer}
 .main{background:var(--sage);border-color:var(--sage);color:#fff}
-.wa{background:#1f8f50;border-color:#1f8f50;color:#fff}
+.wa{background:var(--sage);border-color:var(--sage);color:#fff}
 header button{flex:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
 .stats div{background:var(--soft);border-radius:14px;padding:8px;font-size:12px}
 .stats b{display:block;font:600 24px Georgia,serif}
 .row b{font-size:16px}
 .row small{display:block;word-break:break-all}
-.row.sent{border-left:5px solid #1f8f50}
+.row.sent{border-left:5px solid var(--sage)}
 .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--soft);font-size:11.5px}
+[hidden]{display:none!important}
+summary{cursor:pointer;font-weight:600;margin-top:14px}
 dialog{border:0;border-radius:18px;padding:20px;text-align:center;background:#fff;color:#2f3e37}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 #qr img,#qr canvas{margin:12px auto}
@@ -54,12 +56,24 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <section>
   <label for="base">Alamat undangan</label>
   <input id="base" type="url">
-  <label for="names">Tambah tamu</label>
-  <textarea id="names" rows="4" placeholder="Budi Santoso&#10;Keluarga Andi; 4&#10;Siti Aminah; 2; 081234567890"></textarea>
-  <div class="hint">Satu tamu per baris: <b>Nama; jumlah; nomor WA</b>. Jumlah dan nomor boleh kosong. Bisa juga tempel langsung dari Excel.</div>
-  <div class="bar">
-    <button id="add" class="main" type="button">Tambahkan</button>
-  </div>
+  <form id="one">
+    <label for="gName">Nama tamu</label>
+    <input id="gName" placeholder="Contoh: Miftahul Jannah" autocomplete="off" required>
+    <label for="gWa">Nomor WhatsApp (boleh kosong)</label>
+    <input id="gWa" type="tel" placeholder="081234567890" autocomplete="off">
+    <label for="gQty">Jumlah orang</label>
+    <select id="gQty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+    <div class="bar">
+      <button class="main">Tambah tamu</button>
+      <button id="contact" type="button" hidden>Ambil dari kontak HP</button>
+    </div>
+  </form>
+  <details>
+    <summary>Tambah banyak nama sekaligus</summary>
+    <label for="names">Satu nama per baris</label>
+    <textarea id="names" rows="5" placeholder="Budi Santoso&#10;Siti Aminah&#10;Keluarga Andi"></textarea>
+    <div class="bar"><button id="add" class="main" type="button">Tambahkan semua</button></div>
+  </details>
 </section>
 
 <section>
@@ -179,6 +193,21 @@ $('msg').value = read('tamu-msg', 'Kepada Yth. {nama},\n\nTanpa mengurangi rasa 
 $('base').oninput = function(){ write('tamu-base', this.value); draw(); };
 $('msg').oninput = function(){ write('tamu-msg', this.value); draw(); };
 $('find').oninput = $('filter').onchange = draw;
+$('one').onsubmit = function(e){
+  e.preventDefault();
+  var name = $('gName').value.replace(/[;\t]+/g, ' ').trim();
+  if (!name) return;
+  add([name, $('gQty').value, $('gWa').value.replace(/[;\t]+/g, '')].join('\t'));
+  this.reset(); $('gName').focus();
+};
+if (navigator.contacts && navigator.contacts.select){
+  $('contact').hidden = false;
+  $('contact').onclick = function(){
+    navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function(list){
+      add(list.map(function(c){ return [String((c.name || [])[0] || '').replace(/[;\t]+/g, ' '), 1, String((c.tel || [])[0] || '').replace(/[;\t]+/g, '')].join('\t'); }).join('\n'));
+    }).catch(function(){});
+  };
+}
 $('add').onclick = function(){ add($('names').value); $('names').value = ''; };
 $('pick').onclick = function(){ $('file').click(); };
 function load(file){
