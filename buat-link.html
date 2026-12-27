@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Buat Link Undangan</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fbfaf5;color:#2f3e37;font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 16px}
+h1{font:500 28px Georgia,serif;margin:0 0 4px}
+label{display:block;margin:16px 0 6px;font-weight:600}
+input,textarea{width:100%;padding:12px;border:1px solid #bed3c1;border-radius:12px;font:inherit;background:#fff;color:inherit}
+.row{border:1px solid #d3e3d4;border-radius:14px;padding:12px;margin-top:12px;background:#fff}
+.row small{display:block;word-break:break-all;color:#66766e}
+.row div{display:flex;gap:8px;margin-top:10px}
+button,a.btn{flex:1;padding:11px;border:0;border-radius:999px;background:#55806a;color:#fff;font:600 14px system-ui;text-align:center;text-decoration:none;cursor:pointer}
+a.btn{background:#25a35a}
+</style>
+</head>
+<body>
+<main>
+<h1>Buat Link Undangan</h1>
+<p>Ketik nama tamu, satu nama per baris. Link langsung jadi.</p>
+<label for="base">Alamat undangan</label>
+<input id="base" type="url">
+<label for="names">Nama tamu</label>
+<textarea id="names" rows="6" placeholder="Budi Santoso&#10;Keluarga Bapak Andi"></textarea>
+<div id="out"></div>
+</main>
+<script>
+var base = document.getElementById('base'), names = document.getElementById('names'), out = document.getElementById('out');
+base.value = location.href.split(/[?#]/)[0].replace(/[^\/]*$/, '');
+function make(){
+  out.textContent = '';
+  names.value.split('\n').map(function(n){ return n.trim(); }).filter(Boolean).forEach(function(n){
+    var link = base.value.trim() + '?to=' + encodeURIComponent(n);
+    var row = document.createElement('div'); row.className = 'row';
+    var b = document.createElement('b'); b.textContent = n;
+    var s = document.createElement('small'); s.textContent = link;
+    var act = document.createElement('div');
+    var copy = document.createElement('button'); copy.type = 'button'; copy.textContent = 'Salin link';
+    copy.onclick = function(){
+      navigator.clipboard.writeText(link).then(function(){ copy.textContent = 'Tersalin'; }, function(){ copy.textContent = 'Gagal, salin manual'; });
+    };
+    var wa = document.createElement('a'); wa.className = 'btn'; wa.target = '_blank'; wa.rel = 'noopener'; wa.textContent = 'Kirim WhatsApp';
+    wa.href = 'https://wa.me/?text=' + encodeURIComponent('Kepada Yth. ' + n + ',\nKami mengundang Anda ke pernikahan kami. Buka undangannya di sini:\n' + link);
+    act.append(copy, wa); row.append(b, s, act); out.append(row);
+  });
+}
+base.oninput = names.oninput = make;
+</script>
+</body>
+</html>
