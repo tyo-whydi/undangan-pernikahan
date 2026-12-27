@@ -32,6 +32,7 @@ header button{flex:0}
 .tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--soft);font-size:11.5px}
 [hidden]{display:none!important}
 summary{cursor:pointer;font-weight:600;margin-top:14px}
+.gate{max-width:380px;margin:12vh auto;padding:0 14px}
 dialog{border:0;border-radius:18px;padding:20px;text-align:center;background:#fff;color:#2f3e37}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 #qr img,#qr canvas{margin:12px auto}
@@ -40,8 +41,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
-<main>
-<header><h1>Daftar Tamu</h1><button id="theme" type="button">Tema</button></header>
+<form id="login" class="gate">
+  <section>
+    <h1>Masuk</h1>
+    <p class="hint">Halaman ini khusus pengelola undangan. Pakai sandi admin.</p>
+    <label for="pw">Sandi admin</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <div class="bar"><button id="enter" class="main">Masuk</button></div>
+    <p id="err" class="hint" role="alert"></p>
+  </section>
+</form>
+<main id="app" hidden>
+<header><h1>Daftar Tamu</h1><div class="bar" style="margin:0;flex-wrap:nowrap"><button id="theme" type="button">Tema</button><button id="logout" type="button">Keluar</button></div></header>
 
 <section id="drop">
   <b>Isi banyak tamu dari Excel</b>
@@ -250,6 +261,28 @@ $('theme').onclick = function(){
 document.documentElement.dataset.theme = read('tamu-tema', 'light');
 $('close').onclick = function(){ $('dlg').close(); };
 draw();
+
+/* sandi diperiksa di Google Apps Script (sama dengan sandi Panel Admin) */
+var API = 'https://script.google.com/macros/s/AKfycbxY2gMMwxJy_MHAM5xcIyg1agRyL1saygQMvJT7MGmjTtLyesTc2DlQb030D45Q8DYW/exec';
+function unlock(){ $('login').hidden = true; $('app').hidden = false; }
+try{ if (sessionStorage.getItem('tamu-masuk')) unlock(); }catch(e){}
+$('login').onsubmit = function(e){
+  e.preventDefault();
+  $('enter').disabled = true; $('err').textContent = 'Memeriksa sandi...';
+  fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'check', pw: $('pw').value }) })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if (!res.ok){ $('err').textContent = res.error || 'Sandi salah'; return; }
+      try{ sessionStorage.setItem('tamu-masuk', '1'); }catch(e){}
+      $('pw').value = ''; $('err').textContent = ''; unlock();
+    })
+    .catch(function(){ $('err').textContent = 'Tidak bisa terhubung. Cek internet lalu coba lagi.'; })
+    .then(function(){ $('enter').disabled = false; });
+};
+$('logout').onclick = function(){
+  try{ sessionStorage.removeItem('tamu-masuk'); }catch(e){}
+  $('app').hidden = true; $('login').hidden = false;
+};
 </script>
 </body>
 </html>
