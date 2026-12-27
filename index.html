@@ -729,6 +729,16 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
 .wish .face{background:#55806a;color:#fff;animation:wiggle 3s ease-in-out infinite}
 @keyframes pop{from{opacity:0;transform:scale(.6) translateY(20px)}}
 @keyframes wiggle{0%,85%,100%{rotate:0deg}90%{rotate:-12deg}95%{rotate:12deg}}
+
+/* Pagination RSVP: maksimal 10 ucapan pada setiap halaman */
+.wish-list{max-height:none;overflow:visible}
+.wish-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft);color:var(--muted);font-size:12px}
+.wish-pagination[hidden]{display:none}
+.wish-page-btn{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--white);border-radius:999px;padding:9px 13px;font:inherit;cursor:pointer;transition:opacity .2s,transform .2s;white-space:nowrap}
+.wish-page-btn:not(:disabled):active{transform:scale(.97)}
+.wish-page-btn:disabled{opacity:.38;cursor:not-allowed}
+.wish-page-info{flex:1;text-align:center;line-height:1.5}
+@media(max-width:420px){.wish-pagination{gap:6px}.wish-page-btn{padding:8px 10px;font-size:11px}.wish-page-info{font-size:11px}}
 </style>
 </head>
 <body class="locked">
@@ -2435,20 +2445,17 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
 
   if (WISH_URL){
     var wall = document.createElement('div'); wall.className = 'wishes';
-    wall.innerHTML = '<h3>Ucapan &amp; Doa</h3><div class="tally"></div><div class="wish-list" aria-live="polite">Memuat ucapan...</div>';
+    wall.innerHTML = '<h3>Ucapan &amp; Doa</h3><div class="tally"></div><div class="wish-list" aria-live="polite">Memuat ucapan...</div><div class="wish-pagination"><button type="button" class="wish-page-btn wish-prev" disabled aria-label="Halaman sebelumnya">‹ Sebelumnya</button><span class="wish-page-info" aria-live="polite">Halaman 1</span><button type="button" class="wish-page-btn wish-next" disabled aria-label="Halaman berikutnya">Berikutnya ›</button></div>';
     document.getElementById('rsvp').appendChild(wall);
-    var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), data = [];
+    var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), prevBtn = wall.querySelector('.wish-prev'), nextBtn = wall.querySelector('.wish-next'), pageInfo = wall.querySelector('.wish-page-info'), data = [];
     var el = function(tag, cls, text){ var n = document.createElement(tag); n.className = cls; n.textContent = text == null ? '' : String(text); return n; };
-    var shown = '', loading = false, requestNo = 0;
-    var draw = function(){
-      var now = JSON.stringify(data); if (now === shown) return; shown = now;
+    var shown = '', loading = false, requestNo = 0, page = 0, pageSize = 10;
+    var renderPage = function(){
+      var totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+      page = Math.max(0, Math.min(page, totalPages - 1));
+      var start = page * pageSize, end = Math.min(start + pageSize, data.length);
       box.textContent = data.length ? '' : 'Belum ada ucapan. Jadilah yang pertama.';
-      tally.textContent = '';
-      ['Hadir','Tidak Hadir','Masih Ragu'].forEach(function(label){
-        var n = data.filter(function(w){ return String(w.attend || '').toLowerCase() === label.toLowerCase(); }).length;
-        var c = el('div', 'count', label); c.insertBefore(el('b', '', n), c.firstChild); tally.appendChild(c);
-      });
-      data.forEach(function(w, i){
+      data.slice(start, end).forEach(function(w, i){
         var card = el('div', 'wish', ''); card.style.animationDelay = Math.min(i, 8) * .12 + 's';
         card.appendChild(el('i', 'face', String(w.name || '?').trim().charAt(0).toUpperCase()));
         card.appendChild(el('b', '', w.name || 'Tamu'));
@@ -2458,7 +2465,22 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
         if (w.time) card.appendChild(el('small', '', /^\d{4}-/.test(String(w.time)) && !isNaN(t) ? t.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : w.time));
         box.appendChild(card);
       });
+      prevBtn.disabled = page === 0;
+      nextBtn.disabled = page >= totalPages - 1;
+      pageInfo.textContent = 'Halaman ' + (page + 1) + ' dari ' + totalPages + (data.length ? ' · ' + (start + 1) + '–' + end + ' dari ' + data.length + ' ucapan' : ' · 0 ucapan');
     };
+    var draw = function(){
+      var now = JSON.stringify(data); if (now === shown) return; shown = now;
+      page = Math.min(page, Math.max(0, Math.ceil(data.length / pageSize) - 1));
+      tally.textContent = '';
+      ['Hadir','Tidak Hadir','Masih Ragu'].forEach(function(label){
+        var n = data.filter(function(w){ return String(w.attend || '').toLowerCase() === label.toLowerCase(); }).length;
+        var c = el('div', 'count', label); c.insertBefore(el('b', '', n), c.firstChild); tally.appendChild(c);
+      });
+      renderPage();
+    };
+    prevBtn.addEventListener('click', function(){ if (page > 0) { page--; renderPage(); wall.scrollIntoView({behavior:'smooth', block:'start'}); } });
+    nextBtn.addEventListener('click', function(){ if (page < Math.ceil(data.length / pageSize) - 1) { page++; renderPage(); wall.scrollIntoView({behavior:'smooth', block:'start'}); } });
     var offline = function(){ if (!data.length) box.textContent = 'Daftar ucapan belum tersambung. Silakan muat ulang beberapa saat lagi.'; };
 
     /*
