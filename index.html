@@ -683,6 +683,20 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
 :root:not([data-theme="light"]) img[src^="data:image/svg"]{filter:brightness(.55)}
 .music-btn{top:auto;right:auto;left:14px;bottom:calc(var(--safe-b) + 86px)}
 .admin-toggle{right:14px}
+#cover{justify-content:safe center;overflow-y:auto}
+@media(min-width:720px) and (max-height:1100px){
+ #cover{padding-top:2vh;padding-bottom:2vh}
+ #cover .eyebrow{font-size:clamp(13px,2.2vh,19px);margin:0}
+ #cover .cover-script{font-size:clamp(30px,8vh,76px);line-height:1.1;margin:0}
+ #cover .cover-amp{font-size:clamp(16px,3vh,28px);line-height:1;margin:0}
+ #cover .orn{margin:1vh auto}
+ #cover .cover-date{margin:0;font-size:clamp(11px,1.7vh,15px)}
+ #cover .guest-box{margin-top:1.8vh;padding:1.2vh 28px}
+ #cover .envelope{margin-top:2.4vh;width:clamp(130px,22vh,240px)}
+ #cover .envelope.foto{width:clamp(130px,21vh,240px)}
+ #cover .open-btn{margin-top:2vh;padding:clamp(8px,1.3vh,13px) 30px;flex-shrink:0}
+ #cover .envelope.foto + .open-btn{margin-top:5vh}
+}
 </style>
 </head>
 <body class="locked">
