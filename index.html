@@ -715,6 +715,20 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
 .wish p{margin:6px 0;font-size:14px}
 .wish small{color:var(--muted);font-size:11px}
 .wishes[hidden]{display:none}
+.wishes{margin-top:44px;padding:22px 16px;border:1px solid var(--line-soft);border-radius:24px;background:var(--glass)}
+.wish{position:relative;padding-left:62px}
+.wish .face{position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 18px var(--serif);background:var(--gold);color:var(--black)}
+.wish-list{font-size:14px;scrollbar-width:thin}
+.wish{border-radius:6px 22px 22px 22px;background:#e6f0e8;color:#2f3e37;border:0;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+.wish:nth-child(3n+2){background:#e4eff7}
+.wish:nth-child(3n){background:#f7f1df}
+.wish p{font-size:15px}
+.wish p::after{content:' 💐'}
+.wish .tag{color:#3f6450;background:rgba(255,255,255,.75);border:0}
+.wish small{color:#66766e}
+.wish .face{background:#55806a;color:#fff;animation:wiggle 3s ease-in-out infinite}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(20px)}}
+@keyframes wiggle{0%,85%,100%{rotate:0deg}90%{rotate:-12deg}95%{rotate:12deg}}
 </style>
 </head>
 <body class="locked">
@@ -2420,33 +2434,37 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
   var WISH_URL = 'https://script.google.com/macros/s/AKfycbxY2gMMwxJy_MHAM5xcIyg1agRyL1saygQMvJT7MGmjTtLyesTc2DlQb030D45Q8DYW/exec?action=wishes';
 
   if (WISH_URL){
-    var wall = document.createElement('div'); wall.className = 'wishes'; wall.hidden = true;
+    var wall = document.createElement('div'); wall.className = 'wishes';
     wall.innerHTML = '<h3>Ucapan &amp; Doa</h3><div class="tally"></div><div class="wish-list" aria-live="polite">Memuat ucapan...</div>';
     document.getElementById('rsvp').appendChild(wall);
     var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), data = [], draft = null;
     var el = function(tag, cls, text){ var n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    var shown = '';
     var draw = function(){
+      var now = JSON.stringify(data); if (now === shown) return; shown = now;
       box.textContent = data.length ? '' : 'Belum ada ucapan. Jadilah yang pertama.';
       tally.textContent = '';
       ['Hadir','Tidak Hadir','Masih Ragu'].forEach(function(label){
         var n = data.filter(function(w){ return String(w.attend).toLowerCase() === label.toLowerCase(); }).length;
         var c = el('div', 'count', label); c.insertBefore(el('b', '', n), c.firstChild); tally.appendChild(c);
       });
-      data.forEach(function(w){
-        var card = el('div', 'wish', '');
+      data.forEach(function(w, i){
+        var card = el('div', 'wish', ''); card.style.animationDelay = Math.min(i, 8) * .12 + 's';
+        card.appendChild(el('i', 'face', String(w.name || '?').trim().charAt(0).toUpperCase()));
         card.appendChild(el('b', '', w.name));
-        card.appendChild(el('span', 'tag', w.attend));
+        card.appendChild(el('span', 'tag', (/^hadir$/i.test(w.attend) ? '🥳 ' : /tidak/i.test(w.attend) ? '🥺 ' : '🤔 ') + w.attend));
         if (w.message) card.appendChild(el('p', '', w.message));
         var t = new Date(w.time);
         if (w.time) card.appendChild(el('small', '', /^\d{4}-/.test(w.time) && !isNaN(t) ? t.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : w.time));
         box.appendChild(card);
       });
     };
+    var offline = function(){ if (!data.length) box.textContent = 'Daftar ucapan belum tersambung. Ucapan yang Anda kirim tetap tersimpan.'; };
     var load = function(){
-      fetch(WISH_URL).then(function(r){ return r.json(); }).then(function(list){ if (!Array.isArray(list)) return; data = list; wall.hidden = false; draw(); })
-        .catch(function(){ if (!data.length) box.textContent = 'Ucapan belum bisa dimuat. Coba buka lagi nanti.'; });
+      fetch(WISH_URL).then(function(r){ return r.json(); }).then(function(list){ if (!Array.isArray(list)) return offline(); data = list; draw(); })
+        .catch(offline);
     };
-    load(); setInterval(function(){ if (!document.hidden) load(); }, 30000);
+    load(); setInterval(function(){ if (!document.hidden) load(); }, 15000);
 
     document.getElementById('rsvpForm').addEventListener('submit', function(){
       var sel = document.getElementById('rAttend');
@@ -2497,7 +2515,12 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
   show.innerHTML = '<img alt="Momen kami"><img alt=""><div class="dots"></div>';
   document.getElementById('home').appendChild(show);
   var frames = show.querySelectorAll('img'), dots = show.querySelector('.dots'), at = 0, front = 0, key = '';
-  function photos(){ return Array.from(document.querySelectorAll('#galGrid img')).map(function(m){ return m.getAttribute('src'); }).filter(function(u){ return u && u.indexOf('data:image/svg') !== 0; }); }
+  var art = ['#dfeade,#55806a', '#dcebf5,#4d7391', '#f6f0de,#8a7440'].map(function(pair){
+    var c = pair.split(','), t = (document.querySelector('.env-seal') || {}).textContent || 'T&M';
+    t = t.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="' + c[0] + '"/><g fill="none" stroke="' + c[1] + '" stroke-width="2"><circle cx="175" cy="235" r="70"/><circle cx="225" cy="235" r="70"/><path d="M40 470Q90 380 60 300M360 30Q310 120 340 200"/></g><text x="200" y="385" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="48" fill="' + c[1] + '">' + t + '</text></svg>');
+  });
+  function photos(){ var real = Array.from(document.querySelectorAll('#galGrid img')).map(function(m){ return m.getAttribute('src'); }).filter(function(u){ return u && u.indexOf('data:image/svg') !== 0; }); return real.length ? real : art; }
   function paint(list){
     front = 1 - front;
     frames[front].src = list[at];
