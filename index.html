@@ -940,10 +940,10 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
       <circle cx="132" cy="11" r="1.8" fill="currentColor" stroke="none"/>
     </svg>
     <div class="timeline">
-      <div class="tl-item reveal" style="--d:.18s"><div class="tl-year">2021</div><div class="tl-title">Pertama Bertemu</div><p class="tl-text">Dipertemukan dalam sebuah acara kampus, tanpa pernah menyangka akan jadi awal segalanya.</p></div>
-      <div class="tl-item reveal" style="--d:.26s"><div class="tl-year">2022</div><div class="tl-title">Mulai Menjalin</div><p class="tl-text">Tumbuh bersama, saling menguatkan dalam suka maupun duka.</p></div>
-      <div class="tl-item reveal" style="--d:.34s"><div class="tl-year">2025</div><div class="tl-title">Lamaran</div><p class="tl-text">Dengan restu kedua keluarga, kami memantapkan langkah menuju jenjang yang lebih serius.</p></div>
-      <div class="tl-item reveal" style="--d:.42s"><div class="tl-year">2026</div><div class="tl-title">Menikah</div><p class="tl-text">Insya Allah kami akan mengikat janji suci, dan kami ingin Anda menjadi bagian dari momen itu.</p></div>
+      <div class="tl-item reveal" style="--d:.18s"><div class="tl-year" data-f="story1Year">2021</div><div class="tl-title" data-f="story1Title">Pertama Bertemu</div><p class="tl-text" data-f="story1Text">Dipertemukan dalam sebuah acara kampus, tanpa pernah menyangka akan jadi awal segalanya.</p></div>
+      <div class="tl-item reveal" style="--d:.26s"><div class="tl-year" data-f="story2Year">2022</div><div class="tl-title" data-f="story2Title">Mulai Menjalin</div><p class="tl-text" data-f="story2Text">Tumbuh bersama, saling menguatkan dalam suka maupun duka.</p></div>
+      <div class="tl-item reveal" style="--d:.34s"><div class="tl-year" data-f="story3Year">2025</div><div class="tl-title" data-f="story3Title">Lamaran</div><p class="tl-text" data-f="story3Text">Dengan restu kedua keluarga, kami memantapkan langkah menuju jenjang yang lebih serius.</p></div>
+      <div class="tl-item reveal" style="--d:.42s"><div class="tl-year" data-f="story4Year">2026</div><div class="tl-title" data-f="story4Title">Menikah</div><p class="tl-text" data-f="story4Text">Insya Allah kami akan mengikat janji suci, dan kami ingin Anda menjadi bagian dari momen itu.</p></div>
     </div>
   </section>
 
@@ -1092,7 +1092,7 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
       </button>
     </div>
     <div class="footer-note reveal" style="--d:.38s">Wassalamu'alaikum Warahmatullahi Wabarakatuh</div>
-    <div class="credit reveal" style="--d:.44s">Dibuat dengan <svg class="ic heart"><use href="#i-heart"/></svg> @tyowhydi</div>
+    <div class="credit reveal" style="--d:.44s">Dibuat dengan <svg class="ic heart"><use href="#i-heart"/></svg> 2026</div>
   </section>
 
 </main>
@@ -1127,6 +1127,24 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
           <div class="photo-actions"><input type="text" data-bind="envPhoto" placeholder="URL foto...">
             <label class="mini-btn gold" style="text-align:center;display:block;"><svg class="ic"><use href="#i-camera"/></svg> Upload Foto<input type="file" accept="image/*" data-upload="envPhoto" style="display:none"></label>
           </div></div></div></div>
+    </details>
+
+    <details class="admin-section">
+      <summary><span class="sum"><svg class="ic"><use href="#i-heart"/></svg>Love Story</span></summary>
+      <div class="admin-fields">
+        <div class="admin-field"><label>Cerita 1: tahun</label><input type="text" data-bind="story1Year"></div>
+        <div class="admin-field"><label>Cerita 1: judul</label><input type="text" data-bind="story1Title"></div>
+        <div class="admin-field"><label>Cerita 1: cerita</label><input type="text" data-bind="story1Text"></div>
+        <div class="admin-field"><label>Cerita 2: tahun</label><input type="text" data-bind="story2Year"></div>
+        <div class="admin-field"><label>Cerita 2: judul</label><input type="text" data-bind="story2Title"></div>
+        <div class="admin-field"><label>Cerita 2: cerita</label><input type="text" data-bind="story2Text"></div>
+        <div class="admin-field"><label>Cerita 3: tahun</label><input type="text" data-bind="story3Year"></div>
+        <div class="admin-field"><label>Cerita 3: judul</label><input type="text" data-bind="story3Title"></div>
+        <div class="admin-field"><label>Cerita 3: cerita</label><input type="text" data-bind="story3Text"></div>
+        <div class="admin-field"><label>Cerita 4 (Menikah): tahun (kosong = ikut tanggal pernikahan)</label><input type="text" data-bind="story4Year"></div>
+        <div class="admin-field"><label>Cerita 4 (Menikah): judul</label><input type="text" data-bind="story4Title"></div>
+        <div class="admin-field"><label>Cerita 4 (Menikah): cerita</label><input type="text" data-bind="story4Text"></div>
+      </div>
     </details>
 
     <details class="admin-section">
@@ -1347,6 +1365,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxY2gMMwxJy_MHAM5xcIyg1
 const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#dfeade"/><circle cx="200" cy="200" r="92" fill="none" stroke="#55806a" stroke-width="2"/><path d="M200 245C150 212 142 170 172 160c15-5 25 5 28 14 3-9 13-19 28-14 30 10 22 52-28 85z" fill="#8fb19a"/></svg>');
 
 const DEFAULT_DATA = {
+  story1Year: '2021', story1Title: 'Pertama Bertemu', story1Text: 'Dipertemukan dalam sebuah acara kampus, tanpa pernah menyangka akan jadi awal segalanya.',
+  story2Year: '2022', story2Title: 'Mulai Menjalin', story2Text: 'Tumbuh bersama, saling menguatkan dalam suka maupun duka.',
+  story3Year: '2025', story3Title: 'Lamaran', story3Text: 'Dengan restu kedua keluarga, kami memantapkan langkah menuju jenjang yang lebih serius.',
+  story4Year: '', story4Title: 'Menikah', story4Text: 'Insya Allah kami akan mengikat janji suci, dan kami ingin Anda menjadi bagian dari momen itu.',
   bankName2: '', bankAccount2: '', bankOwner2: '',
   envPhoto: '',
   theme: 'light',
@@ -2299,6 +2321,8 @@ function enhance(){
     [...t].forEach((c, i) => { const x = document.createElement('span'); x.className = 'ch'; x.setAttribute('aria-hidden', 'true'); x.style.setProperty('--ci', i); x.textContent = c; sp.appendChild(x); });
   });
   const g0 = (DATA.gallery || [])[0];
+  const nikah = document.querySelector('[data-f="story4Year"]');
+  nikah.textContent = DATA.story4Year || String(DATA.weddingDateISO || '').slice(0, 4);
   const envEl = document.getElementById('envelope'), ep = DATA.envPhoto || (g0 !== PH ? g0 : '');
   envEl.classList.toggle('foto', !!ep);
   document.getElementById('cover').style.setProperty('--foto', ep ? 'url("' + ep.replace(/"/g, '%22') + '")' : 'none');
