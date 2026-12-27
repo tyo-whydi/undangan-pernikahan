@@ -697,6 +697,24 @@ body{font-family:var(--sans);font-size:15px;line-height:1.7}
  #cover .open-btn{margin-top:2vh;padding:clamp(8px,1.3vh,13px) 30px;flex-shrink:0}
  #cover .envelope.foto + .open-btn{margin-top:5vh}
 }
+.slides{position:relative;z-index:2;flex:none;align-self:center;width:min(320px,82vw);aspect-ratio:4/5;margin:32px auto 8px;border-radius:50% 50% 24px 24px / 34% 34% 24px 24px;overflow:hidden;border:5px solid var(--black-3);box-shadow:0 24px 50px -24px rgba(0,0,0,.45)}
+.slides[hidden]{display:none}
+.slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.12);transition:opacity 1.2s ease,transform 4.8s linear}
+.slides img.on{opacity:1;transform:scale(1)}
+.slides .dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
+.slides .dots i{width:7px;height:7px;border-radius:9px;background:rgba(255,255,255,.55);transition:width .4s}
+.slides .dots i.on{width:20px;background:#fff}
+.wishes{width:100%;max-width:460px;margin:36px auto 0;text-align:center}
+.wishes h3{font:600 28px var(--serif);margin:0 0 12px}
+.tally{display:flex;gap:8px;margin-bottom:14px}
+.tally .count{flex:1;padding:10px 4px;border:1px solid var(--line);border-radius:14px;font-size:12px;background:var(--glass)}
+.tally b{display:block;font:600 24px var(--serif);color:var(--gold-light)}
+.wish-list{max-height:420px;overflow-y:auto;text-align:left;color:var(--muted)}
+.wish{margin-bottom:10px;padding:14px 16px;border:1px solid var(--line-soft);border-radius:16px;background:var(--glass);color:var(--white);overflow-wrap:anywhere}
+.wish .tag{margin-left:8px;padding:2px 9px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--gold-light)}
+.wish p{margin:6px 0;font-size:14px}
+.wish small{color:var(--muted);font-size:11px}
+.wishes[hidden]{display:none}
 </style>
 </head>
 <body class="locked">
@@ -2398,6 +2416,51 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
 </script>
 <script id="lux-fx">
 (function(){
+  /* ucapan dibaca dari Apps Script yang sama dengan RSVP */
+  var WISH_URL = 'https://script.google.com/macros/s/AKfycbxY2gMMwxJy_MHAM5xcIyg1agRyL1saygQMvJT7MGmjTtLyesTc2DlQb030D45Q8DYW/exec?action=wishes';
+
+  if (WISH_URL){
+    var wall = document.createElement('div'); wall.className = 'wishes'; wall.hidden = true;
+    wall.innerHTML = '<h3>Ucapan &amp; Doa</h3><div class="tally"></div><div class="wish-list" aria-live="polite">Memuat ucapan...</div>';
+    document.getElementById('rsvp').appendChild(wall);
+    var box = wall.querySelector('.wish-list'), tally = wall.querySelector('.tally'), data = [], draft = null;
+    var el = function(tag, cls, text){ var n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
+    var draw = function(){
+      box.textContent = data.length ? '' : 'Belum ada ucapan. Jadilah yang pertama.';
+      tally.textContent = '';
+      ['Hadir','Tidak Hadir','Masih Ragu'].forEach(function(label){
+        var n = data.filter(function(w){ return String(w.attend).toLowerCase() === label.toLowerCase(); }).length;
+        var c = el('div', 'count', label); c.insertBefore(el('b', '', n), c.firstChild); tally.appendChild(c);
+      });
+      data.forEach(function(w){
+        var card = el('div', 'wish', '');
+        card.appendChild(el('b', '', w.name));
+        card.appendChild(el('span', 'tag', w.attend));
+        if (w.message) card.appendChild(el('p', '', w.message));
+        var t = new Date(w.time);
+        if (w.time) card.appendChild(el('small', '', /^\d{4}-/.test(w.time) && !isNaN(t) ? t.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : w.time));
+        box.appendChild(card);
+      });
+    };
+    var load = function(){
+      fetch(WISH_URL).then(function(r){ return r.json(); }).then(function(list){ if (!Array.isArray(list)) return; data = list; wall.hidden = false; draw(); })
+        .catch(function(){ if (!data.length) box.textContent = 'Ucapan belum bisa dimuat. Coba buka lagi nanti.'; });
+    };
+    load(); setInterval(function(){ if (!document.hidden) load(); }, 30000);
+
+    document.getElementById('rsvpForm').addEventListener('submit', function(){
+      var sel = document.getElementById('rAttend');
+      draft = { name: document.getElementById('rName').value.trim(), attend: sel.selectedIndex > -1 && sel.value ? sel.options[sel.selectedIndex].text.trim() : '', message: document.getElementById('rMsg').value.trim() };
+    }, true);
+    var status = document.getElementById('rStatus');
+    new MutationObserver(function(){
+      if (!draft || status.textContent.indexOf('Terima kasih') !== 0) return;
+      var mine = draft; draft = null; mine.time = new Date().toISOString();
+      data.unshift(mine); draw();
+      /* penyimpanan ke Sheet sudah dilakukan formulir RSVP; di sini hanya muat ulang */
+      setTimeout(load, 5000);
+    }).observe(status, {childList:true, characterData:true, subtree:true});
+  }
   var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
   document.querySelectorAll('.person').forEach(function(p){
     for (var i = 0; i < 2; i++) p.insertAdjacentHTML('beforeend','<svg class="fl" aria-hidden="true"><use href="#sprig"/></svg>');
@@ -2428,6 +2491,34 @@ if (API_URL) document.getElementById('adminSync').style.display = 'none';
   document.addEventListener('change', function(e){
     if (e.target.name === 'themeType'){ try{ localStorage.removeItem('tema-tamu'); }catch(err){} }
   }, true);
+
+  /* foto berjalan: isinya dari Galeri Foto, berganti tiap 3,5 detik */
+  var show = document.createElement('div'); show.className = 'slides'; show.hidden = true;
+  show.innerHTML = '<img alt="Momen kami"><img alt=""><div class="dots"></div>';
+  document.getElementById('home').appendChild(show);
+  var frames = show.querySelectorAll('img'), dots = show.querySelector('.dots'), at = 0, front = 0, key = '';
+  function photos(){ return Array.from(document.querySelectorAll('#galGrid img')).map(function(m){ return m.getAttribute('src'); }).filter(function(u){ return u && u.indexOf('data:image/svg') !== 0; }); }
+  function paint(list){
+    front = 1 - front;
+    frames[front].src = list[at];
+    frames[front].classList.add('on'); frames[1-front].classList.remove('on');
+    Array.from(dots.children).forEach(function(d, i){ d.classList.toggle('on', i === at); });
+  }
+  function sync(){
+    var list = photos(), k = list.join('|');
+    if (k === key) return false;
+    key = k; at = 0; show.hidden = !list.length;
+    dots.innerHTML = list.map(function(){ return '<i></i>'; }).join('');
+    if (list.length) paint(list);
+    return true;
+  }
+  sync();
+  setInterval(function(){
+    if (sync() || document.hidden) return;
+    var list = photos();
+    if (list.length < 2) return;
+    at = (at + 1) % list.length; paint(list);
+  }, 3500);
 
   if (still) return;
 
