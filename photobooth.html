@@ -5,97 +5,113 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Photobooth Tiyo &amp; Miftahul</title>
 <link rel="icon" href="favicon.png?v=2">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;600;700&family=Fredoka:wght@400;600&family=Pacifico&display=swap" rel="stylesheet">
 <style>
+:root{--ink:#2f3e37;--accent:#55806a;--deep:#3f6450;--mute:#66766e;--line:#bfd8c6;--serif:'Cormorant Garamond',Georgia,serif}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(160deg,#d8ebdd,#fbfaf5 45%,#dcebf5) fixed;color:#2f3e37;font:15px/1.5 system-ui,sans-serif;text-align:center}
-main{max-width:460px;margin:auto;padding:18px 14px 40px}
-h1{font:italic 600 30px Georgia,serif;margin:0}
-p{margin:4px 0 12px;color:#66766e}
 [hidden]{display:none!important}
-.view{position:relative;border:8px solid #fff;border-radius:26px;overflow:hidden;box-shadow:0 18px 40px -20px #0006;background:#cfdfd3;aspect-ratio:4/3}
+body{margin:0;background:linear-gradient(160deg,#d8ebdd,#fbfaf5 45%,#dcebf5) fixed;color:var(--ink);font:14px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;text-align:center;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overflow-x:hidden}
+main{position:relative;max-width:460px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom))}
+#mascot{width:120px;animation:bob 3s ease-in-out infinite}
+h1{font:italic 600 clamp(27px,8vw,36px)/1.15 var(--serif);color:var(--deep);margin:4px 0 6px}
+p{margin:0;color:var(--mute);font-size:13px}
+.orn{display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 16px;color:var(--accent);font-size:9px}
+.orn:before,.orn:after{content:'';width:64px;height:1px;background:linear-gradient(90deg,transparent,var(--accent))}
+.orn:after{transform:scaleX(-1)}
+.steps{display:flex;justify-content:center;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.steps li{flex:1;padding-top:8px;border-top:2px solid var(--line);font-size:11px;font-weight:600;color:var(--mute)}
+.steps li.now{border-color:var(--accent);color:var(--deep)}
+.card{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 34px -24px rgba(47,62,55,.55);padding:14px;margin-bottom:12px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.card h2{font:600 19px var(--serif);color:var(--deep);margin:0 0 6px}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button,label.btn{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:600 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .2s,background .2s}
+button:active,label.btn:active{transform:scale(.93)}
+button:disabled{opacity:.45}
+button:focus-visible,label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.mode.on,#frames .on,#sizes .on,#shapes .on,#shapes2 .on{background:var(--accent);border-color:var(--accent);color:#fff}
+#frames,#shapes,#shapes2,#sizes,#stickers{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:3px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bar::-webkit-scrollbar{display:none}
+#frames>*,#shapes>*,#shapes2>*,#sizes>*,#stickers>*{flex:none;white-space:nowrap}
+.cta{width:100%;min-height:54px;font-size:15px;background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 12px 24px -14px var(--deep)}
+.view{position:relative;aspect-ratio:4/3;max-height:58vh;max-width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#cfdfd3;border:5px solid #fff;outline:1px solid var(--line)}
+.view:after{content:'';position:absolute;inset:8px;border:1px solid rgba(255,255,255,.65);border-radius:10px;pointer-events:none}
 video{width:100%;height:100%;object-fit:cover}
 video.mirror{transform:scaleX(-1)}
-#count{position:absolute;inset:0;display:grid;place-items:center;font:700 110px Georgia,serif;color:#fff;text-shadow:0 4px 20px #0008}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
-button,label.btn{padding:11px 16px;border:0;border-radius:99px;background:#fff;color:#2f3e37;font:600 14px system-ui;box-shadow:0 4px 12px -6px #0007;cursor:pointer}
-button.main{background:#55806a;color:#fff}
-button.on{outline:3px solid #55806a}
-button:disabled{opacity:.5}
-.stick button{font-size:24px;padding:8px 12px}
-#result canvas{touch-action:none}
-canvas{width:100%;max-width:340px;border-radius:14px;box-shadow:0 18px 40px -20px #0007;touch-action:none}
-body{font-family:Fredoka,system-ui,sans-serif}
-h1{font:400 30px/1.4 Pacifico,cursive;color:#3f6450}
-button,label.btn{font-family:Fredoka,system-ui,sans-serif;transition:transform .2s cubic-bezier(.3,2,.5,1)}
-button:active,label.btn:active{transform:scale(.88)}
-#snap{font-size:18px;padding:15px 26px;animation:pulse 1.6s ease-in-out infinite}
-#mascot{width:210px;max-width:60%;box-shadow:none;border-radius:0;animation:bob 2.4s ease-in-out infinite}
-.view{border:10px dashed #fff;outline:6px solid #bfd8c6}
-.float{position:fixed;bottom:-40px;font-size:22px;pointer-events:none;animation:up linear infinite;opacity:.7;z-index:-1}
-main{position:relative}
-input.cap{width:100%;margin-top:10px;padding:12px 16px;border:3px dashed #bfd8c6;border-radius:99px;font:16px Fredoka,system-ui;text-align:center}
-@keyframes pulse{50%{scale:1.07}}
-@keyframes bob{50%{translate:0 -8px;rotate:2deg}}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:600 120px var(--serif);color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.45);z-index:2;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.studio{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:14px 0 8px}
+.side{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mute)}
+.side button,.side label.btn{width:52px;height:52px;padding:0;display:grid;place-items:center}
+#snap{width:80px;height:80px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--accent);color:#fff;border:4px solid #fff;box-shadow:0 0 0 2px var(--accent),0 14px 26px -12px var(--deep)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#snap svg{width:32px;height:32px}
+.link{background:none;border:0;color:var(--deep);text-decoration:underline;text-underline-offset:4px}
+#result canvas{display:block;margin:0 auto;width:auto;height:auto;max-width:100%;max-height:56vh;max-height:56dvh;border-radius:10px;box-shadow:0 18px 40px -22px rgba(0,0,0,.55);touch-action:none}
+.pill{display:flex;justify-content:center;gap:4px;width:max-content;max-width:100%;margin:12px auto 6px;padding:5px;background:#fff;border:1px solid var(--line);border-radius:99px;box-shadow:0 12px 24px -16px rgba(47,62,55,.6)}
+.pill button{display:flex;align-items:center;gap:6px;border:0;padding:8px 13px}
+.pill svg{width:18px;height:18px}
+.hint{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stickers{margin-top:10px;gap:8px}
+#stickers button{width:66px;height:66px;padding:4px;border-radius:16px;font-size:11px;line-height:1.35;white-space:normal}
+#stickers button.emo{font-size:28px}
+input.cap{width:100%;min-height:46px;margin-top:10px;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink);font:16px 'Plus Jakarta Sans',system-ui,sans-serif;text-align:center}
+.final{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.final .cta{display:flex;align-items:center;justify-content:center;gap:8px}
+#share{background:#fff;color:var(--deep);border:2px solid var(--accent)}
+.float{position:fixed;bottom:-40px;font-size:18px;pointer-events:none;animation:up linear infinite;opacity:.4;z-index:-1}
+@keyframes bob{50%{translate:0 -5px}}
 @keyframes up{to{transform:translateY(-110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.float{display:none}}
-main{padding:calc(14px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
-body{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-button,label.btn{min-height:44px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-label.btn{display:inline-flex;align-items:center}
-h1{font-size:clamp(22px,6.6vw,30px)}
-#frames,#stickers,#sizes{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:6px 4px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#frames::-webkit-scrollbar,#stickers::-webkit-scrollbar,#sizes::-webkit-scrollbar{display:none}
-#frames>*,#stickers>*,#sizes>*{flex:none;white-space:nowrap}
-#result canvas{width:auto;height:auto;max-width:100%;max-height:68vh;max-height:68dvh}
-#result .bar:last-child{display:grid;grid-template-columns:1fr 1fr}
-#result .bar:last-child button{padding:11px 8px}
-input.cap{font-size:16px}
-.view{max-height:62vh;max-width:100%}
-#shapes,#shapes2{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:6px 4px 10px;scrollbar-width:none}
-#shapes::-webkit-scrollbar,#shapes2::-webkit-scrollbar{display:none}
-#shapes>*,#shapes2>*{flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
 <main>
-<canvas id="mascot" width="420" height="220" aria-label="Maskot beruang dan kelinci pengantin"></canvas>
-<h1>Photobooth Tiyo &amp; Miftahul</h1>
-<p>Pose yang lucu, pilih bingkai, lalu simpan fotonya 🦋</p>
-
-<div class="bar" id="frames"></div>
+<header>
+  <canvas id="mascot" width="420" height="220" aria-label="Maskot beruang dan kelinci pengantin"></canvas>
+  <h1>Photobooth Tiyo &amp; Miftahul</h1>
+  <p>Pose yang lucu, pilih bingkai, lalu simpan fotonya 🦋</p>
+  <div class="orn" aria-hidden="true">◆</div>
+</header>
+<ol class="steps"><li class="now">1. Atur</li><li>2. Foto</li><li>3. Hias &amp; simpan</li></ol>
 
 <section id="shoot">
-  <div class="bar"><button class="mode on" data-n="3" type="button">Strip 3 foto</button><button class="mode" data-n="4" type="button">4 foto</button><button class="mode" data-n="1" type="button">1 foto</button></div>
-  <p style="margin:10px 0 0">Bentuk foto</p>
-  <div class="bar" id="shapes" style="margin:0"></div>
-  <div class="view" style="margin:8px auto 0"><video id="cam" playsinline muted autoplay></video><div id="count"></div><div id="flash"></div></div>
-  <div class="bar">
-    <button id="snap" class="main" type="button" disabled>📸 Mulai foto</button>
-    <button id="flip" type="button">Balik kamera</button>
-    <label class="btn">Pilih dari galeri<input id="pick" type="file" accept="image/*" multiple hidden></label>
+  <div id="step1">
+    <div id="frameHome"><div class="card" id="frameCard"><h2>Pilih bingkai</h2><div class="bar" id="frames"></div></div></div>
+    <div class="card"><h2>Susunan foto</h2><div class="bar"><button class="mode on" data-n="3" type="button">Strip 3</button><button class="mode" data-n="4" type="button">4 foto</button><button class="mode" data-n="1" type="button">1 foto</button></div></div>
+    <div class="card"><h2>Bentuk foto</h2><div class="bar" id="shapes"></div></div>
+    <button id="toCam" class="cta" type="button">Lanjut ke kamera</button>
   </div>
-  <p id="note">Izinkan akses kamera ya.</p>
+  <div id="step2" hidden>
+    <div class="card">
+      <div class="view"><video id="cam" playsinline muted autoplay></video><div id="count" aria-live="assertive"></div><div id="flash"></div></div>
+      <div class="studio">
+        <div class="side"><button id="flip" type="button" aria-label="Balik kamera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-4l2 2M20 4v4h-4M20 14a8 8 0 0 1-14 4l-2-2M4 20v-4h4"/></svg></button>Balik</div>
+        <div class="side"><button id="snap" type="button" aria-label="Mulai foto" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>Mulai foto</div>
+        <div class="side"><label class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><input id="pick" type="file" accept="image/*" multiple hidden></label>Galeri</div>
+      </div>
+      <p id="note">Izinkan akses kamera ya.</p>
+    </div>
+    <button id="back" class="link" type="button">Ubah pengaturan</button>
+  </div>
 </section>
 
 <section id="result" hidden>
-  <div style="margin-top:12px"><canvas id="out"></canvas></div>
-  <p>Bentuk foto</p>
-  <div class="bar" id="shapes2" style="margin:0"></div>
-  <p style="margin-top:10px">Ukuran hasil foto</p>
-  <div class="bar" id="sizes" style="margin:0"></div>
-  <input id="cap" class="cap" maxlength="34" placeholder="Tulis ucapan lucu di fotomu ✏️">
-  <p>Ketuk stiker. Geser dengan satu jari, <b>cubit dua jari</b> untuk besar-kecilkan dan memutar.</p>
-  <div class="bar stick" id="stickers"></div>
-  <div class="bar">
-    <button id="save" class="main" type="button">Simpan foto</button>
-    <button id="share" type="button">Bagikan</button>
-    <button id="big" type="button">➕ Besarkan</button>
-    <button id="small" type="button">➖ Kecilkan</button>
-    <button id="undo" type="button">Hapus stiker terakhir</button>
-    <button id="again" type="button">Foto lagi</button>
+  <canvas id="out"></canvas>
+  <div class="pill" role="toolbar" aria-label="Atur stiker">
+    <button id="big" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Besarkan</button>
+    <button id="small" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Kecilkan</button>
+    <button id="undo" type="button" aria-label="Hapus stiker terakhir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></svg>Hapus</button>
   </div>
+  <p class="hint">Geser 1 jari, cubit 2 jari untuk ukuran & putar</p>
+  <div class="bar" id="stickers"></div>
+  <input id="cap" class="cap" maxlength="34" placeholder="Tulis ucapan di fotomu" aria-label="Ucapan di foto">
+  <div id="frameSlot" style="margin-top:12px"></div>
+  <div class="card"><h2>Bentuk foto</h2><div class="bar" id="shapes2"></div><h2 style="margin-top:8px">Ukuran hasil</h2><div class="bar" id="sizes"></div></div>
+  <div class="final">
+    <button id="save" class="cta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Simpan foto</button>
+    <button id="share" class="cta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v7h14v-7"/></svg>Bagikan</button>
+  </div>
+  <button id="again" class="link" type="button">Foto lagi</button>
 </section>
 </main>
 <script>
@@ -317,7 +333,7 @@ function couple(g, cxm, cym, z){
   g.save(); g.translate(cxm, cym); g.scale(z, z);
   oval(g, -122, -42, 22, 22, '#b9845a'); oval(g, -38, -42, 22, 22, '#b9845a'); face(g, -80, 0, '#c99668');
   g.fillStyle = '#2f3e37'; g.beginPath(); g.moveTo(-80, 58); g.lineTo(-106, 44); g.lineTo(-106, 74); g.lineTo(-80, 60); g.lineTo(-54, 74); g.lineTo(-54, 44); g.fill();
-  oval(g, 80, 6, 82, 78, 'rgba(255,255,255,.75)');
+  oval(g, 56, -68, 17, 42, '#e0cfc4', -.2); oval(g, 104, -68, 17, 42, '#e0cfc4', .2); oval(g, 80, 0, 64, 58, '#e0cfc4');
   oval(g, 56, -68, 15, 40, '#fff', -.2); oval(g, 104, -68, 15, 40, '#fff', .2);
   oval(g, 56, -66, 7, 26, '#ffc9c0', -.2); oval(g, 104, -66, 7, 26, '#ffc9c0', .2);
   face(g, 80, 0, '#fffaf6');
@@ -337,7 +353,17 @@ couple($('mascot').getContext('2d'), 210, 125, 1.15);
   document.body.appendChild(f);
 });
 if (document.fonts) document.fonts.load('50px Pacifico').then(function(){ if (photos.length) render(); });
-start();
+/* ---------- alur langkah ---------- */
+function step(n){
+  document.querySelectorAll('.steps li').forEach(function(li, i){ li.classList.toggle('now', i === n - 1); });
+  $('step1').hidden = n !== 1; $('step2').hidden = n !== 2;
+  (n === 3 ? $('frameSlot') : $('frameHome')).appendChild($('frameCard'));
+  scrollTo(0, 0);
+}
+$('toCam').onclick = function(){ step(2); if (stream) $('cam').play(); else start(); };
+$('back').onclick = function(){ if (!busy) step(1); };
+new MutationObserver(function(){ step($('result').hidden ? 2 : 3); }).observe($('result'), { attributes: true, attributeFilter: ['hidden'] });
+Array.from($('stickers').children).forEach(function(b){ if (b.textContent.length < 4) b.classList.add('emo'); });
 </script>
 </body>
 </html>
