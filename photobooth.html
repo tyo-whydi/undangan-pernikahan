@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Photobooth Tiyo &amp; Miftahul</title>
+<link rel="icon" href="favicon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#d8ebdd,#fbfaf5 45%,#dcebf5) fixed;color:#2f3e37;font:15px/1.5 system-ui,sans-serif;text-align:center}
+main{max-width:460px;margin:auto;padding:18px 14px 40px}
+h1{font:italic 600 30px Georgia,serif;margin:0}
+p{margin:4px 0 12px;color:#66766e}
+[hidden]{display:none!important}
+.view{position:relative;border:8px solid #fff;border-radius:26px;overflow:hidden;box-shadow:0 18px 40px -20px #0006;background:#cfdfd3;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:cover}
+video.mirror{transform:scaleX(-1)}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:700 110px Georgia,serif;color:#fff;text-shadow:0 4px 20px #0008}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+button,label.btn{padding:11px 16px;border:0;border-radius:99px;background:#fff;color:#2f3e37;font:600 14px system-ui;box-shadow:0 4px 12px -6px #0007;cursor:pointer}
+button.main{background:#55806a;color:#fff}
+button.on{outline:3px solid #55806a}
+button:disabled{opacity:.5}
+.stick button{font-size:24px;padding:8px 12px}
+#result canvas{touch-action:none}
+canvas{width:100%;max-width:340px;border-radius:14px;box-shadow:0 18px 40px -20px #0007;touch-action:none}
+body{font-family:Fredoka,system-ui,sans-serif}
+h1{font:400 30px/1.4 Pacifico,cursive;color:#3f6450}
+button,label.btn{font-family:Fredoka,system-ui,sans-serif;transition:transform .2s cubic-bezier(.3,2,.5,1)}
+button:active,label.btn:active{transform:scale(.88)}
+#snap{font-size:18px;padding:15px 26px;animation:pulse 1.6s ease-in-out infinite}
+#mascot{width:210px;max-width:60%;box-shadow:none;border-radius:0;animation:bob 2.4s ease-in-out infinite}
+.view{border:10px dashed #fff;outline:6px solid #bfd8c6}
+.float{position:fixed;bottom:-40px;font-size:22px;pointer-events:none;animation:up linear infinite;opacity:.7;z-index:-1}
+main{position:relative}
+input.cap{width:100%;margin-top:10px;padding:12px 16px;border:3px dashed #bfd8c6;border-radius:99px;font:16px Fredoka,system-ui;text-align:center}
+@keyframes pulse{50%{scale:1.07}}
+@keyframes bob{50%{translate:0 -8px;rotate:2deg}}
+@keyframes up{to{transform:translateY(-110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.float{display:none}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="mascot" width="420" height="220" aria-label="Maskot beruang dan kelinci pengantin"></canvas>
+<h1>Photobooth Tiyo &amp; Miftahul</h1>
+<p>Pose yang lucu, pilih bingkai, lalu simpan fotonya 🦋</p>
+
+<div class="bar" id="frames"></div>
+
+<section id="shoot">
+  <div class="bar"><button class="mode on" data-n="3" type="button">Strip 3 foto</button><button class="mode" data-n="1" type="button">1 foto</button></div>
+  <div class="view" style="margin-top:12px"><video id="cam" playsinline muted autoplay></video><div id="count"></div><div id="flash"></div></div>
+  <div class="bar">
+    <button id="snap" class="main" type="button" disabled>📸 Mulai foto</button>
+    <button id="flip" type="button">Balik kamera</button>
+    <label class="btn">Pilih dari galeri<input id="pick" type="file" accept="image/*" multiple hidden></label>
+  </div>
+  <p id="note">Izinkan akses kamera ya.</p>
+</section>
+
+<section id="result" hidden>
+  <div style="margin-top:12px"><canvas id="out"></canvas></div>
+  <input id="cap" class="cap" maxlength="34" placeholder="Tulis ucapan lucu di fotomu ✏️">
+  <p>Ketuk stiker, lalu geser ke posisi yang pas.</p>
+  <div class="bar stick" id="stickers"></div>
+  <div class="bar">
+    <button id="save" class="main" type="button">Simpan foto</button>
+    <button id="share" type="button">Bagikan</button>
+    <button id="big" type="button">➕ Besarkan</button>
+    <button id="small" type="button">➖ Kecilkan</button>
+    <button id="undo" type="button">Hapus stiker terakhir</button>
+    <button id="again" type="button">Foto lagi</button>
+  </div>
+</section>
+</main>
+<script>
+var NAMES = 'Tiyo & Miftahul', DATE = '20 Desember 2031';
+var FRAMES = [
+  { name: '🌿 Sage', bg: '#d5e9da', ink: '#3f6450', deco: ['🌿','🌼'], pat: '🤍' },
+  { name: '🦋 Langit', bg: '#d6ebf8', ink: '#35607e', deco: ['🦋','☁️'], pat: '⭐' },
+  { name: '🍯 Madu', bg: '#fbefc9', ink: '#7a5a20', deco: ['🐝','🌻'], pat: '🌼' },
+  { name: '🍇 Lilac', bg: '#e7def5', ink: '#564080', deco: ['🎀','🍬'], pat: '✨' },
+  { name: '🌙 Malam', bg: '#1d3027', ink: '#eef2ea', deco: ['🌙','⭐'], pat: '✨' }
+];
+var $ = function(id){ return document.getElementById(id); };
+var frame = FRAMES[0], count = 3, photos = [], stickers = [], stream, facing = 'user', busy = false, drag = null;
+var cv = $('out'), cx = cv.getContext('2d');
+
+function chip(box, text, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = function(){ fn(b); }; $(box).appendChild(b); return b; }
+function only(list, el){ list.forEach(function(x){ x.classList.toggle('on', x === el); }); }
+FRAMES.forEach(function(f){ chip('frames', f.name, function(b){ frame = f; only(Array.from($('frames').children), b); if (photos.length) render(); }); });
+$('frames').firstChild.classList.add('on');
+document.querySelectorAll('.mode').forEach(function(b){ b.onclick = function(){ if (busy) return; count = +b.dataset.n; only(Array.from(document.querySelectorAll('.mode')), b); }; });
+
+function stop(){ if (stream) stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; $('snap').disabled = true; }
+function start(){
+  stop();
+  if (!navigator.mediaDevices){ fail(); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: false }).then(function(s){
+    stream = s; $('cam').srcObject = s; $('cam').className = facing === 'user' ? 'mirror' : '';
+    $('snap').disabled = false; $('note').textContent = 'Siap! Hitungan mundur 3 detik tiap foto.';
+  }).catch(fail);
+}
+function fail(){ $('note').textContent = 'Kamera tidak bisa dibuka. Buka di Chrome atau Safari, atau pilih foto dari galeri.'; }
+
+/* potong tengah ke rasio 4:3 */
+function crop(src, w, h, mirror){
+  var c = document.createElement('canvas'); c.width = 640; c.height = 480;
+  var g = c.getContext('2d'), k = Math.max(640 / w, 480 / h);
+  if (mirror){ g.translate(640, 0); g.scale(-1, 1); }
+  g.drawImage(src, (640 - w * k) / 2, (480 - h * k) / 2, w * k, h * k);
+  return c;
+}
+var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+$('snap').onclick = async function(){
+  if (busy) return;
+  busy = true; this.disabled = true; photos = []; var v = $('cam'), n = count;
+  for (var i = 0; i < n; i++){
+    for (var s = 3; s > 0; s--){ $('count').textContent = s; await wait(800); }
+    $('count').textContent = '';
+    if (!v.videoWidth) break;
+    $('flash').animate([{ opacity: 1 }, { opacity: 0 }], 350);
+    photos.push(crop(v, v.videoWidth, v.videoHeight, facing === 'user'));
+    await wait(700);
+  }
+  busy = false; this.disabled = false;
+  if (photos.length) done();
+};
+$('pick').onchange = async function(){
+  var files = Array.from(this.files).slice(0, 3); this.value = '';
+  if (!files.length || busy) return;
+  try{
+    photos = [];
+    for (var f of files){
+      var img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+      photos.push(crop(img, img.naturalWidth, img.naturalHeight, false)); URL.revokeObjectURL(img.src);
+    }
+    done();
+  }catch(e){ $('note').textContent = 'Foto itu tidak bisa dibuka, coba foto lain.'; }
+};
+function done(){
+  stickers = []; $('cap').value = ''; stop(); $('shoot').hidden = true; $('result').hidden = false; render(); scrollTo(0, 0);
+  for (var i = 0; i < 40; i++){
+    var c = document.createElement('span'); c.textContent = ['🎉','🤍','✨','🌼'][i % 4];
+    c.style.cssText = 'position:fixed;top:-30px;z-index:9;pointer-events:none;font-size:20px;left:' + Math.random() * 100 + '%';
+    document.body.appendChild(c);
+    c.animate([{ transform: 'none' }, { transform: 'translateY(105vh) rotate(' + Math.random() * 500 + 'deg)' }], { duration: 1600 + Math.random() * 1600, delay: Math.random() * 500, fill: 'forwards' }).onfinish = c.remove.bind(c);
+  }
+}
+
+function text(t, x, y, font, color){ cx.font = font; cx.fillStyle = color || frame.ink; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y); }
+function render(){
+  cv.width = 720; cv.height = 150 + photos.length * 500 + 300;
+  cx.fillStyle = frame.bg; cx.fillRect(0, 0, 720, cv.height);
+  cx.globalAlpha = .35;
+  for (var py = 30; py < cv.height; py += 86) for (var k = 0; k < 9; k++) text(frame.pat, k * 90 + (py / 86 % 2 < 1 ? 14 : 58), py, '22px serif');
+  cx.globalAlpha = 1;
+  text(NAMES, 360, 68, '50px Pacifico, cursive');
+  text('Our Wedding Day', 360, 118, '24px Georgia');
+  photos.forEach(function(p, i){
+    var y = 150 + i * 500;
+    cx.fillStyle = '#fff'; cx.fillRect(30, y - 10, 660, 500);
+    cx.drawImage(p, 40, y);
+    text(frame.deco[i % 2], 46, y + 6, '56px serif');
+    text(frame.deco[(i + 1) % 2], 674, y + 474, '56px serif');
+  });
+  var foot = 150 + photos.length * 500;
+  couple(cx, 360, foot + 88, .9);
+  var cap = $('cap').value.trim();
+  text(cap || 'Selamat berbahagia 🤍', 360, foot + 205, '600 34px Fredoka, sans-serif');
+  text(DATE, 360, foot + 260, '28px Fredoka, sans-serif');
+  stickers.forEach(function(s){ cx.save(); cx.translate(s.x, s.y); cx.scale(s.z, s.z); if (DRAWN[s.e]) DRAWN[s.e](cx); else text(s.e, 0, 0, '110px serif', '#000'); cx.restore(); });
+}
+['🐰 Telinga','🐻 Telinga','☺️ Pipi','👑','🕶️','🎀','💖','🌸','🦋','💍','🎉','😘'].forEach(function(e){
+  chip('stickers', e, function(){ stickers.push({ e: e, x: 360, y: 260, z: 1 }); render(); });
+});
+function resize(k){ var s = stickers[stickers.length - 1]; if (s){ s.z = Math.min(3, Math.max(.4, s.z * k)); render(); } }
+$('big').onclick = function(){ resize(1.2); };
+$('small').onclick = function(){ resize(1 / 1.2); };
+$('cap').oninput = render;
+function point(ev){ var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * cv.width / r.width, y: (ev.clientY - r.top) * cv.height / r.height }; }
+cv.onpointerdown = function(ev){
+  var p = point(ev);
+  drag = stickers.slice().reverse().find(function(s){ return Math.hypot(s.x - p.x, s.y - p.y) < 100 * s.z; }) || null;
+  if (drag) cv.setPointerCapture(ev.pointerId);
+};
+cv.onpointermove = function(ev){ if (!drag) return; var p = point(ev); drag.x = p.x; drag.y = p.y; render(); };
+cv.onpointerup = cv.onpointercancel = function(){ drag = null; };
+function touch(){ cv.style.touchAction = stickers.length ? 'none' : 'auto'; }
+['click','pointerup'].forEach(function(n){ document.addEventListener(n, function(){ setTimeout(touch); }); });
+touch();
+
+function blob(){ return new Promise(function(r){ cv.toBlob(r, 'image/jpeg', .92); }); }
+async function save(){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = 'photobooth-tiyo-miftahul.jpg'; a.click();
+}
+$('save').onclick = save;
+$('share').onclick = async function(){
+  var file = new File([await blob()], 'photobooth-tiyo-miftahul.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Photobooth ' + NAMES }).catch(function(){});
+  else save();
+};
+$('undo').onclick = function(){ stickers.pop(); render(); };
+$('again').onclick = function(){ photos = []; $('result').hidden = true; $('shoot').hidden = false; start(); };
+/* ---------- gambar lucu ---------- */
+function oval(g, x, y, rx, ry, color, rot){ g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, 6.3); g.fillStyle = color; g.fill(); }
+function face(g, x, y, fur){
+  oval(g, x, y, 62, 56, fur);
+  oval(g, x - 22, y - 4, 7, 9, '#2f2a28'); oval(g, x + 22, y - 4, 7, 9, '#2f2a28');
+  oval(g, x - 20, y - 7, 2.5, 3, '#fff'); oval(g, x + 24, y - 7, 2.5, 3, '#fff');
+  oval(g, x - 38, y + 16, 12, 8, '#ffb3a7'); oval(g, x + 38, y + 16, 12, 8, '#ffb3a7');
+  g.beginPath(); g.arc(x, y + 12, 11, .2, 2.94); g.lineWidth = 4; g.strokeStyle = '#2f2a28'; g.lineCap = 'round'; g.stroke();
+}
+function couple(g, cxm, cym, z){
+  g.save(); g.translate(cxm, cym); g.scale(z, z);
+  oval(g, -122, -42, 22, 22, '#b9845a'); oval(g, -38, -42, 22, 22, '#b9845a'); face(g, -80, 0, '#c99668');
+  g.fillStyle = '#2f3e37'; g.beginPath(); g.moveTo(-80, 58); g.lineTo(-106, 44); g.lineTo(-106, 74); g.lineTo(-80, 60); g.lineTo(-54, 74); g.lineTo(-54, 44); g.fill();
+  oval(g, 80, 6, 82, 78, 'rgba(255,255,255,.75)');
+  oval(g, 56, -68, 15, 40, '#fff', -.2); oval(g, 104, -68, 15, 40, '#fff', .2);
+  oval(g, 56, -66, 7, 26, '#ffc9c0', -.2); oval(g, 104, -66, 7, 26, '#ffc9c0', .2);
+  face(g, 80, 0, '#fffaf6');
+  [-30, 0, 30].forEach(function(dx){ oval(g, 80 + dx, -50, 13, 13, '#8fb19a'); oval(g, 80 + dx, -50, 5, 5, '#fbe08a'); });
+  g.font = '40px serif'; g.textAlign = 'center'; g.fillStyle = '#000'; g.fillText('💗', 0, -40);
+  g.restore();
+}
+var DRAWN = {
+  '🐰 Telinga': function(g){ [-60, 60].forEach(function(x){ oval(g, x, 0, 34, 100, '#fff', x / 300); oval(g, x, 6, 17, 70, '#ffc9c0', x / 300); }); },
+  '🐻 Telinga': function(g){ [-95, 95].forEach(function(x){ oval(g, x, 0, 50, 50, '#b9845a'); oval(g, x, 4, 27, 27, '#f2c9a0'); }); },
+  '☺️ Pipi': function(g){ [-85, 85].forEach(function(x){ oval(g, x, 0, 34, 21, 'rgba(255,120,120,.55)'); }); }
+};
+couple($('mascot').getContext('2d'), 210, 125, 1.15);
+['🤍','🦋','🌼','✨','💚','🌿','🎈','🤍'].forEach(function(e, i){
+  var f = document.createElement('span'); f.className = 'float'; f.textContent = e;
+  f.style.left = (i * 12.5 + 3) + '%'; f.style.animationDuration = (9 + i % 4 * 3) + 's'; f.style.animationDelay = (-i * 1.7) + 's';
+  document.body.appendChild(f);
+});
+if (document.fonts) document.fonts.load('50px Pacifico').then(function(){ if (photos.length) render(); });
+start();
+</script>
+</body>
+</html>
