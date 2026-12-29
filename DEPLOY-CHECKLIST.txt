@@ -1,0 +1,12 @@
+CHECKLIST DEPLOY
+[ ] Buat project Supabase
+[ ] Jalankan supabase-setup.sql
+[ ] Isi assets/config.js dengan Project URL dan anon key
+[ ] Buat akun admin di Supabase Auth
+[ ] Upload seluruh folder ke GitHub repository
+[ ] Aktifkan GitHub Pages (main / root)
+[ ] Tes index.html
+[ ] Tes admin.html login
+[ ] Tes upload foto dan musik
+[ ] Tes generate link tamu
+[ ] Tes RSVP
